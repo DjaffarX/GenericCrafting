@@ -95,7 +95,63 @@ No hardcoded recipes are required.
 
 ---
 
-## Material Crafting
+## Item Capabilities
+
+The core of progression is unlocking new verbs — each item does something concrete in the world based on the material properties used to craft it.
+
+**The tables below are fixed game rules.** They never change between worlds or playthroughs. The player can always rely on Insulation ≥ 6 stopping cold, Sharpness + Hardness making a cutting weapon, and so on. Only the material names and their hidden property values are procedurally generated — the rules of the world are stable.
+
+### Tool Capabilities
+
+Tools enable the player to interact with the environment. Capabilities unlock when material properties meet or exceed a threshold.
+
+| Property threshold | Unlocks |
+|---|---|
+| Sharpness ≥ 4 | Cut fibrous plants, harvest vines |
+| Hardness ≥ 5 | Mine crystalline rock, break shells |
+| Toughness ≥ 4 | Build durable structures, withstand impacts |
+| Flexibility ≥ 5 | Craft ropes, bridges, grappling hooks |
+| Insulation ≥ 6 | Enter frozen regions without freezing |
+| Heat Resistance ≥ 6 | Enter volcanic zones without burning |
+| Corrosion Resistance ≥ 5 | Cross acid pools, handle reactive materials |
+| Conductivity ≥ 4 | Build wires, transfer energy between machines |
+| Energy Storage ≥ 5 | Build batteries, power machines |
+| Density ≥ 6 | Build pressure-resistant gear, dive deep |
+
+The same material property can unlock different capabilities depending on the tool shape. For example, Hardness used in a Pickaxe enables mining, while Hardness in a Hammer enables shaping metal at the anvil.
+
+### Weapon Damage Types
+
+Weapons apply damage based on the dominant properties of the materials used.
+
+| Primary properties | Damage type |
+|---|---|
+| Sharpness + Hardness | Cut / slash |
+| Hardness + Density | Blunt / crush |
+| Sharpness + Toughness | Pierce / stab |
+| Sharpness + Conductivity | Shock / electrocute |
+| Flammability + Fire Affinity | Burn / ignite |
+| Ice Affinity | Freeze / slow |
+| Arcane Conductivity | Magic / raw arcane |
+| Reactivity | poison / corrosion |
+
+A weapon made from materials with multiple high properties can combine damage types (e.g., a sword that both slashes and electrocutes).
+
+### Machines and Engineering
+
+Crafting extends to machinery — multi-part items built from several crafted Parts. Each machine provides a persistent world interaction.
+
+| Machine | Parts needed | What it does |
+|---|---|---|
+| Drill | Blade/Bit + Gear + Frame | Bore through hard stone, open new passages |
+| Elevator | Cable + Gear + Frame | Reach vertical heights, access cliffs |
+| Battery | Conduit + Container × 2 | Store and distribute power to other machines |
+| Bridge | Cable + Frame × 3 | Cross gaps and chasms |
+| Pump | Piston + Container + Conduit | Move liquids, drain flooded areas |
+| Furnace | Frame + Container + Heat source | Smelt ores, refine materials |
+| Grinder | Blade/Bit + Gear + Frame | Grind materials into powder for separation |
+
+Many material combinations can satisfy the same machine's requirements. The player must learn which materials in their world possess the needed properties. Once built, machines are placed in the world and can be reused.
 
 Crafting can also produce new materials, not just finished items:
 
@@ -104,28 +160,3 @@ Crafting can also produce new materials, not just finished items:
 - **Alloying** — combine two or more materials into a new compound with averaged or hybrid properties
 
 These processes let the player create materials with property combinations that do not exist in nature, enabling more advanced tools, weapons, and parts.
-
----
-
-## Machines and Engineering
-
-Crafting extends to machinery. Machines are multi-part items built from several crafted components.
-
-**Examples:**
-
-**Drill**  
-Needs:
-- Hardness
-- Heat resistance
-
-**Elevator**  
-Needs:
-- Strong cable
-- Durable gears
-
-**Battery**  
-Needs:
-- Conductive material
-- Energy storage material
-
-Many material combinations can satisfy these requirements. The player must learn which materials in their world possess the needed properties.

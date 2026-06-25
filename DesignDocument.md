@@ -8,6 +8,16 @@ Create a crafting game where every world is a new scientific puzzle. Materials, 
 
 ---
 
+## World Setting
+
+The player arrives on an uncharted fantasy world — a strange, ancient place with no explanation of how they came to be there. They carry nothing and know nothing of the land, its materials, its creatures, or its natural laws.
+
+This is not a sci-fi planet. The world is mystical and organic: crystalline mountains, glowing forests, deep ruins, and fantastical substances like Duskwood, Lumen Crystal, Black Resin, and Sky Stone. Materials and creatures follow an unknown logic that the player must uncover through experimentation.
+
+The world does not explain itself. The mystery of the arrival — portal, summoning, rebirth, or something else — is never resolved. The focus is on the present: learning the world as it is.
+
+---
+
 ## Core Principles
 
 1. Materials are abstract and procedurally generated.
@@ -16,6 +26,7 @@ Create a crafting game where every world is a new scientific puzzle. Materials, 
 4. Player knowledge is the primary form of progression.
 5. Every world should feel like learning a new set of natural laws.
 6. The world is a sandbox — the player sets their own goals, with late-game boss encounters as the ultimate challenges.
+7. **The rules of the world are constant.** Capability thresholds (e.g., Insulation ≥ 6 stops cold, Sharpness + Hardness makes a cutting weapon) are fixed game rules that never change. Only the mapping from materials to properties is procedurally generated. This gives the player a stable framework for experimentation.
 
 ---
 

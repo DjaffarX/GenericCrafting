@@ -80,3 +80,9 @@ main { flex: 1; display: grid; grid-template-columns: 22rem minmax(0, 1fr) 22rem
 .small { font-size: .9rem; }
 .error { color: #ff9b85; }
 .center { text-align: center; }
+
+#progress { position: fixed; z-index: 2; left: 50%; bottom: 5.5rem; transform: translateX(-50%); width: min(20rem, 80vw); padding: .6rem 1rem .8rem; text-align: center; background: var(--glass); border: 1px solid var(--line); backdrop-filter: blur(14px); box-shadow: 0 12px 40px #000a; }
+#progress[hidden] { display: none; }
+.bar { height: 6px; margin-top: .4rem; background: #ffffff17; }
+.bar div { height: 100%; background: linear-gradient(90deg, #b98a3c, #f0d28a); animation: fill var(--work) linear both; }
+@keyframes fill { from { width: 0; } to { width: 100%; } }

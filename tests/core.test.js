@@ -15,7 +15,11 @@ function make(s, formId) {
   const wanted = { sword: 'shock', club: 'burn' }[formId];
   if (wanted) fits[0] = fits[0].filter((m) => g.damageTypes(s, m.id).includes(wanted));
   assert.ok(fits.every((l) => l.length), `seed ${s.world.seed}: no material for ${formId}`);
-  const res = g.craft(s, formId, fits.map((l) => l[0].id));
+  // Deposits are limited: keep travelling until there is enough to fill every slot.
+  const ids = fits.map((l) => l[0].id);
+  const short = () => ids.some((id) => (s.inventory[id] ?? 0) < ids.filter((x) => x === id).length);
+  for (let trip = 0; trip < 20 && short(); trip++) stock(s);
+  const res = g.craft(s, formId, ids);
   assert.ok(res.ok, `seed ${s.world.seed}: ${formId}: ${res.error}`);
 }
 
@@ -61,4 +65,25 @@ test('guaranteed materials do not sit at a fixed position', () => {
     if (props.sharpness >= 7 && props.hardness >= 7) hits++;
   }
   assert.ok(hits < 300, `first material was sharp and hard in ${hits} of 1000 worlds`);
+});
+
+test('deposits run out, grow back, and are smaller for strong materials', () => {
+  const s = g.newState('z');
+  const pool = s.world.materials.filter((m) => m.region === 'glade');
+  const sizes = new Set(pool.map((m) => g.deposit(s, m.id).max));
+  assert.ok(sizes.size > 1);
+  for (let i = 0; i < 40; i++) g.gather(s, 'glade');
+  for (const m of pool) assert.ok((s.inventory[m.id] ?? 0) < 40);
+  const rare = pool.find((m) => g.deposit(s, m.id).max === 3);
+  s.stock[rare.id] = { left: 0, since: s.day };
+  s.day += 6;
+  assert.equal(g.deposit(s, rare.id).left, 1);
+});
+
+test('a save from before deposits existed still works', () => {
+  const s = g.newState('old');
+  delete s.stock;
+  delete s.day;
+  g.gather(s, 'glade');
+  assert.equal(s.day, 1);
 });

@@ -34,6 +34,33 @@ const button = (content, onclick, props = {}) => {
 };
 
 const count = (id) => state.inventory[id] ?? 0;
+
+const WORK_MS = 1200;
+
+// Shows a short progress bar, then does the work. The page takes no input meanwhile.
+function work(text, action) {
+  const box = $('progress');
+  if (!box.hidden) return;
+  const blocked = document.querySelectorAll('header, nav, main');
+  box.querySelector('span').textContent = text;
+  box.style.setProperty('--work', `${WORK_MS}ms`);
+  box.hidden = false;
+  blocked.forEach((node) => { node.inert = true; });
+  setTimeout(() => {
+    box.hidden = true;
+    blocked.forEach((node) => { node.inert = false; });
+    action();
+    save();
+    render();
+  }, WORK_MS);
+}
+
+function forge(formId, ids) {
+  work('Schmieden …', () => {
+    const res = g.craft(state, formId, ids);
+    view.error = res.ok ? '' : res.error;
+  });
+}
 const byId = (list, id) => list.find((x) => x.id === id);
 const damageName = (id) => byId(g.DAMAGE, id).name;
 
@@ -49,7 +76,10 @@ function renderStage() {
   const atBoss = view.place === g.BOSS.region && !state.won;
   drawScene($('scene'), view.place, atBoss);
   $('place').textContent = atBoss ? `${region.name} · ${g.BOSS.name}` : region.name;
-  $('actions').replaceChildren(button('Sammeln', () => g.gather(state, view.place), { className: 'primary' }));
+  $('actions').replaceChildren(button('Sammeln', () => {
+    const { place } = view;
+    work('Sammeln …', () => g.gather(state, place));
+  }, { className: 'primary' }));
   if (atBoss) $('actions').append(button('Kämpfen', () => g.fightBoss(state), { className: 'primary' }));
   $('map').replaceChildren(...g.REGIONS.map((r) => (state.regions.includes(r.id)
     ? button(r.name, () => { view.place = r.id; }, { className: r.id === view.place ? 'here' : '' })
@@ -112,12 +142,12 @@ function renderDetail() {
     el('div', { className: 'title' }, materialIcon(m.id), el('div', {}, el('h3', { textContent: g.label(state, m.id) }),
       el('div', { className: 'dim small', textContent: `${k.look ? m.category : 'Unbekannte Art'} · Wissen ${g.knowledge(state, m.id)} %` }))),
     ...depositLine(m),
-    el('div', { className: 'tests' }, ...g.HAND_TESTS.map((t) => button(t.name, () => g.handTest(state, m.id, t.id)))),
+    el('div', { className: 'tests' }, ...g.HAND_TESTS.map((t) => button(t.name, () => work(`${t.name} …`, () => g.handTest(state, m.id, t.id))))),
   ];
   const devices = g.DEVICES.filter((d) => state.devices.includes(d.id));
   if (devices.length) {
     parts.push(el('p', { className: 'small', textContent: 'Genau prüfen (kostet 1 Probe):' }), el('div', { className: 'tests' },
-      ...devices.map((d) => button(d.name, () => g.deviceTest(state, m.id, d.id), { disabled: !count(m.id) }))));
+      ...devices.map((d) => button(d.name, () => work(`${d.name} …`, () => g.deviceTest(state, m.id, d.id)), { disabled: !count(m.id) }))));
   }
   const types = g.damageTypes(state, m.id).filter((t) => Object.keys(byId(g.DAMAGE, t).needs).every((p) => k.props[p] === 'exact'));
   if (types.length) parts.push(el('p', { textContent: `Als Waffe: ${types.map(damageName).join(', ')}` }));
@@ -151,14 +181,18 @@ function renderBench() {
   parts.push(el('p', { className: 'dim small', textContent: 'Erst ein Fach wählen, dann ein Material in der Tasche.' }));
   if (form.weapon) parts.push(el('p', { className: 'dim small', textContent: `Die Schadensart kommt vom Material im Fach „${form.slots[0].name}“.` }));
   parts.push(el('div', { className: 'center' }, button('Schmieden', () => {
-    const res = g.craft(state, view.formId, form.slots.map((_, i) => view.slots[i] ?? ''));
-    view.error = res.ok ? '' : res.error;
+    const ids = form.slots.map((_, i) => view.slots[i] ?? '');
+    if (ids.every((id) => id && count(id))) forge(view.formId, ids);
+    else view.error = 'Fülle zuerst alle Fächer.';
   }, { className: 'primary' })));
   if (view.error) parts.push(el('p', { className: 'error', textContent: view.error }));
   if (state.devices.includes('furnace')) {
     const pair = view.slots.filter(Boolean);
     parts.push(el('div', { className: 'center' }, button('Fächer 1 und 2 legieren', () => {
-      if (!g.alloy(state, view.slots[0], view.slots[1])) view.error = 'Lege zwei verschiedene Materialien in die ersten beiden Fächer.';
+      const [a, b] = view.slots;
+      work('Legieren …', () => {
+        if (!g.alloy(state, a, b)) view.error = 'Lege zwei verschiedene Materialien in die ersten beiden Fächer.';
+      });
     }, { disabled: pair.length < 2 })));
   }
   $('bench').replaceChildren(...parts);
@@ -170,10 +204,7 @@ function renderOwned() {
   }, formIcon(item.form)));
   const recipes = state.recipes.map((r) => {
     const name = g.itemName(state, { form: r.form, material: r.ids[0] });
-    return button(`↻ ${name}`, () => {
-      const res = g.craft(state, r.form, r.ids);
-      view.error = res.ok ? '' : res.error;
-    }, { title: r.ids.map((id) => g.label(state, id)).join(' + ') });
+    return button(`↻ ${name}`, () => forge(r.form, r.ids), { title: r.ids.map((id) => g.label(state, id)).join(' + ') });
   });
   $('owned').replaceChildren(
     items.length ? el('div', { className: 'slots' }, ...items) : el('p', { className: 'dim center', textContent: 'Noch nichts geschmiedet.' }),

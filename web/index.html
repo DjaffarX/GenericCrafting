@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Generic Crafting – Prototyp</title>
+<title>Generic Crafting</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -13,11 +13,18 @@
   <span id="seed"></span>
   <button id="new-world">Neue Welt</button>
 </header>
-<p id="goal"></p>
 <main>
-  <section><h2>Erkunden</h2><div id="regions"></div><h2>Protokoll</h2><ul id="log"></ul></section>
-  <section><h2>Materialien</h2><div id="materials"></div><div id="detail"></div></section>
-  <section><h2>Werkbank</h2><div id="bench"></div><h2>Besitz</h2><div id="owned"></div></section>
+  <section id="stage" class="window">
+    <div class="scene">
+      <canvas id="scene" width="240" height="100" role="img" aria-label="Aktuelle Region"></canvas>
+      <div id="place"></div>
+    </div>
+    <div id="actions"></div>
+    <div id="map"></div>
+    <ul id="log" aria-live="polite"></ul>
+  </section>
+  <section class="window"><h2>Tasche</h2><div id="bag"></div><div id="detail"></div></section>
+  <section class="window"><h2>Schmiede</h2><div id="bench"></div><h2>Ausrüstung</h2><div id="owned"></div></section>
 </main>
 <script type="module" src="ui.js"></script>
 </body>

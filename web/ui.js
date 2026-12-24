@@ -1,14 +1,13 @@
 import * as g from './core.js';
+import { drawScene, hue, icon } from './art.js';
 
 const KEY = 'generic-crafting-v1';
 const $ = (id) => document.getElementById(id);
 const randomSeed = () => Math.random().toString(36).slice(2, 8);
+const fresh = () => ({ selected: null, formId: 'knife', slots: [], active: 0, error: '', place: 'glade' });
 
 let state = load();
-let selected = null;
-let formId = 'knife';
-let slots = [];
-let error = '';
+let view = fresh();
 
 function load() {
   try {
@@ -28,125 +27,161 @@ function el(tag, props = {}, ...children) {
   return node;
 }
 
-const button = (text, onclick, props = {}) =>
-  el('button', { textContent: text, onclick: () => { error = ''; onclick(); save(); render(); }, ...props });
+const button = (content, onclick, props = {}) => {
+  const node = el('button', { type: 'button', onclick: () => { view.error = ''; onclick(); save(); render(); }, ...props });
+  node.append(...[content].flat());
+  return node;
+};
 
 const count = (id) => state.inventory[id] ?? 0;
+const byId = (list, id) => list.find((x) => x.id === id);
+const damageName = (id) => byId(g.DAMAGE, id).name;
 
-function renderRegions() {
-  $('regions').replaceChildren(...g.REGIONS.map((r) => {
-    const open = state.regions.includes(r.id);
-    return el('div', {}, open
-      ? button(`${r.name}: sammeln`, () => g.gather(state, r.id))
-      : el('span', { className: 'dim', textContent: `🔒 ${r.name} – ${r.hint}` }));
-  }));
-  const boss = state.regions.includes(g.BOSS.region);
-  if (boss && !state.won) $('regions').append(button(`${g.BOSS.name} herausfordern`, () => g.fightBoss(state), { className: 'primary' }));
+// The category, and with it the shape of the icon, stays secret until the material was looked at.
+const materialIcon = (id) => {
+  const m = g.material(state, id);
+  return el('img', { src: icon(state.known[id]?.look ? m.category : 'unknown', hue(m.name)), alt: '' });
+};
+const formIcon = (id) => el('img', { src: icon(id), alt: '' });
+
+function renderStage() {
+  const region = byId(g.REGIONS, view.place);
+  const atBoss = view.place === g.BOSS.region && !state.won;
+  drawScene($('scene'), view.place, atBoss);
+  $('place').textContent = atBoss ? `${region.name} · ${g.BOSS.name}` : region.name;
+  $('actions').replaceChildren(button('Sammeln', () => g.gather(state, view.place), { className: 'primary' }));
+  if (atBoss) $('actions').append(button('Kämpfen', () => g.fightBoss(state), { className: 'primary' }));
+  $('map').replaceChildren(...g.REGIONS.map((r) => (state.regions.includes(r.id)
+    ? button(r.name, () => { view.place = r.id; }, { className: r.id === view.place ? 'here' : '' })
+    : button(`🔒 ${r.name}`, () => { view.error = ''; state.log.unshift(`${r.name} ist noch versperrt. Du brauchst: ${r.hint}.`); },
+      { className: 'locked' }))));
+  const lines = state.log.length ? state.log : ['Du erwachst auf einer fremden Lichtung, mit leeren Händen. Sieh dich um!'];
+  $('log').replaceChildren(...lines.map((t) => el('li', { textContent: t })));
+  $('log').scrollTop = 0;
 }
 
-function renderMaterials() {
+function pickMaterial(id) {
+  view.selected = id;
+  const form = byId(g.FORMS, view.formId);
+  if (view.active === null || !count(id)) return;
+  view.slots[view.active] = id;
+  const next = form.slots.findIndex((_, i) => !view.slots[i]);
+  view.active = next < 0 ? null : next;
+}
+
+function renderBag() {
   const found = state.world.materials.filter((m) => state.known[m.id]);
-  $('materials').replaceChildren(...(found.length
-    ? found.map((m) => button(`${m.name} ×${count(m.id)} · ${g.knowledge(state, m.id)} %`, () => { selected = m.id; },
-      { className: selected === m.id ? 'selected' : '' }))
-    : [el('p', { className: 'dim', textContent: 'Noch nichts gefunden. Geh sammeln!' })]));
+  const cells = found.map((m) => button([materialIcon(m.id), el('i', { textContent: count(m.id) })], () => pickMaterial(m.id), {
+    className: `slot${view.selected === m.id ? ' selected' : ''}`,
+    title: `${m.name} · Wissen ${g.knowledge(state, m.id)} %`,
+    ariaLabel: `${m.name}, ${count(m.id)} Stück`,
+  }));
+  while (cells.length < 12) cells.push(el('button', { className: 'slot empty', disabled: true, ariaLabel: 'Leeres Fach' }));
+  $('bag').replaceChildren(el('div', { className: 'slots' }, ...cells));
+}
+
+function statRow(m, prop, level) {
+  const value = m.props[prop];
+  const [low, high] = value <= 3 ? [0, 3] : value <= 6 ? [4, 6] : [7, 10];
+  const pips = el('span', { className: 'pips' }, ...Array.from({ length: 10 }, (_, i) => el('span', {
+    className: level === 'exact' ? (i < value ? 'on' : '') : level === 'rough' ? (i < low ? 'on' : i < high ? 'maybe' : '') : '',
+  })));
+  const text = level === 'exact' ? String(value) : level === 'rough' ? '~' : '?';
+  const label = level === 'rough' ? g.range(value) : text;
+  return el('div', { className: `stat${level ? '' : ' dim'}`, title: `${g.PROPS[prop]}: ${label}` },
+    el('span', { textContent: g.PROPS[prop] }), pips, el('b', { textContent: text }));
 }
 
 function renderDetail() {
-  if (!selected) return $('detail').replaceChildren();
-  const m = g.material(state, selected);
+  if (!view.selected) {
+    return $('detail').replaceChildren(el('p', { className: 'dim center', textContent: 'Wähle ein Fundstück, um es zu untersuchen.' }));
+  }
+  const m = g.material(state, view.selected);
   const k = state.known[m.id];
-  const rows = Object.entries(g.PROPS).map(([p, name]) => {
-    const level = k.props[p];
-    const value = level === 'exact' ? String(m.props[p]) : level === 'rough' ? g.range(m.props[p]) : '?';
-    return el('tr', {}, el('td', { textContent: name }), el('td', { textContent: value, className: level ? '' : 'dim' }));
-  });
   const parts = [
-    el('h3', { textContent: m.name }),
-    el('p', { className: 'dim', textContent: `Art: ${k.look ? m.category : 'unbekannt'} · Wissen: ${g.knowledge(state, m.id)} %` }),
-    el('div', {}, el('strong', { textContent: 'Von Hand: ' }), ...g.HAND_TESTS.map((t) => button(t.name, () => g.handTest(state, m.id, t.id)))),
+    el('div', { className: 'title' }, materialIcon(m.id), el('div', {}, el('h3', { textContent: m.name }),
+      el('div', { className: 'dim small', textContent: `${k.look ? m.category : 'Unbekannte Art'} · Wissen ${g.knowledge(state, m.id)} %` }))),
+    el('div', { className: 'tests' }, ...g.HAND_TESTS.map((t) => button(t.name, () => g.handTest(state, m.id, t.id)))),
   ];
   const devices = g.DEVICES.filter((d) => state.devices.includes(d.id));
   if (devices.length) {
-    parts.push(el('div', {}, el('strong', { textContent: 'Genau (1 Probe): ' }),
+    parts.push(el('p', { className: 'small', textContent: 'Genau prüfen (kostet 1 Probe):' }), el('div', { className: 'tests' },
       ...devices.map((d) => button(d.name, () => g.deviceTest(state, m.id, d.id), { disabled: !count(m.id) }))));
   }
-  if (Object.values(k.props).includes('exact')) {
-    const types = g.DAMAGE.filter((d) => Object.keys(d.needs).every((p) => k.props[p] === 'exact') && g.damageTypes(state, m.id).includes(d.id));
-    if (types.length) parts.push(el('p', { textContent: `Als Waffe: ${types.map((t) => t.name).join(', ')}` }));
-  }
-  parts.push(el('table', {}, ...rows));
+  const types = g.damageTypes(state, m.id).filter((t) => Object.keys(byId(g.DAMAGE, t).needs).every((p) => k.props[p] === 'exact'));
+  if (types.length) parts.push(el('p', { textContent: `Als Waffe: ${types.map(damageName).join(', ')}` }));
+  parts.push(...Object.keys(g.PROPS).map((p) => statRow(m, p, k.props[p])));
   $('detail').replaceChildren(...parts);
 }
 
-function choice(value, onChange) {
-  const select = el('select', {}, el('option', { value: '', textContent: '– Material –' }),
-    ...state.world.materials.filter((m) => count(m.id)).map((m) => el('option', { value: m.id, textContent: `${m.name} (${count(m.id)})` })));
-  select.value = count(value) ? value : '';
-  select.onchange = () => { onChange(select.value); render(); };
-  return select;
-}
+const needsText = (needs) => Object.entries(needs).map(([p, v]) => `${g.PROPS[p]} ${v}+`).join(', ') || 'beliebig';
 
-function needsText(needs) {
-  const list = Object.entries(needs).map(([p, v]) => `${g.PROPS[p]} ≥ ${v}`);
-  return list.length ? list.join(', ') : 'beliebig';
+function chooseForm(id) {
+  view.formId = id;
+  view.slots = [];
+  view.active = 0;
 }
-
-let mix = ['', ''];
 
 function renderBench() {
-  const forms = g.FORMS.filter((f) => state.forms.includes(f.id));
-  const form = g.FORMS.find((f) => f.id === formId);
-  const parts = [el('div', {}, ...forms.map((f) => button(f.name, () => { formId = f.id; slots = []; },
-    { className: f.id === formId ? 'selected' : '' })))];
-  form.slots.forEach((s, i) => parts.push(el('label', {}, el('span', { textContent: s.name }),
-    choice(slots[i], (v) => { slots[i] = v; }), el('div', { className: 'dim', textContent: needsText(s.needs) }))));
-  if (form.weapon) parts.push(el('p', { className: 'dim', textContent: `Die Schadensart kommt vom Material im Slot „${form.slots[0].name}“.` }));
-  parts.push(button('Herstellen', () => {
-    const res = g.craft(state, formId, form.slots.map((_, i) => slots[i] ?? ''));
-    error = res.ok ? '' : res.error;
-  }, { className: 'primary' }));
-  if (error) parts.push(el('p', { className: 'error', textContent: error }));
+  const form = byId(g.FORMS, view.formId);
+  const parts = [el('div', { className: 'slots forms' }, ...g.FORMS.filter((f) => state.forms.includes(f.id)).map((f) => button(formIcon(f.id),
+    () => chooseForm(f.id), { className: `slot${f.id === view.formId ? ' selected' : ''}`, title: f.name, ariaLabel: f.name })))];
+  parts.push(el('h3', { className: 'center', textContent: form.name }));
+  form.slots.forEach((slot, i) => {
+    const id = view.slots[i] && count(view.slots[i]) ? view.slots[i] : null;
+    const box = button(id ? materialIcon(id) : [], () => {
+      view.slots[i] = null;
+      view.active = i;
+    }, { className: `slot${view.active === i ? ' selected' : ''}`, ariaLabel: `Fach ${slot.name}` });
+    parts.push(el('div', { className: 'recipe' }, box, el('div', {},
+      el('div', { textContent: id ? `${slot.name}: ${g.material(state, id).name}` : slot.name }),
+      el('div', { className: 'dim small', textContent: needsText(slot.needs) }))));
+  });
+  parts.push(el('p', { className: 'dim small', textContent: 'Erst ein Fach wählen, dann ein Material in der Tasche.' }));
+  if (form.weapon) parts.push(el('p', { className: 'dim small', textContent: `Die Schadensart kommt vom Material im Fach „${form.slots[0].name}“.` }));
+  parts.push(el('div', { className: 'center' }, button('Schmieden', () => {
+    const res = g.craft(state, view.formId, form.slots.map((_, i) => view.slots[i] ?? ''));
+    view.error = res.ok ? '' : res.error;
+  }, { className: 'primary' })));
+  if (view.error) parts.push(el('p', { className: 'error', textContent: view.error }));
   if (state.devices.includes('furnace')) {
-    parts.push(el('h3', { textContent: 'Legieren (Ofen)' }),
-      choice(mix[0], (v) => { mix[0] = v; }), choice(mix[1], (v) => { mix[1] = v; }),
-      button('Legieren', () => { if (!g.alloy(state, ...mix)) error = 'Wähle zwei verschiedene Materialien.'; }));
+    const pair = view.slots.filter(Boolean);
+    parts.push(el('div', { className: 'center' }, button('Fächer 1 und 2 legieren', () => {
+      if (!g.alloy(state, view.slots[0], view.slots[1])) view.error = 'Lege zwei verschiedene Materialien in die ersten beiden Fächer.';
+    }, { disabled: pair.length < 2 })));
   }
   $('bench').replaceChildren(...parts);
 }
 
 function renderOwned() {
-  const items = state.items.map((i) => el('div', {
-    textContent: i.types.length ? `${i.label} (${i.types.map((t) => g.DAMAGE.find((d) => d.id === t).name).join(', ')})` : i.label,
-  }));
-  const recipes = state.recipes.map((r) => button(
-    `↻ ${g.material(state, r.ids[0]).name}-${g.FORMS.find((f) => f.id === r.form).name}`,
-    () => { const res = g.craft(state, r.form, r.ids); error = res.ok ? '' : res.error; },
-    { title: r.ids.map((id) => g.material(state, id).name).join(' + ') }));
-  $('owned').replaceChildren(...items, ...(recipes.length ? [el('h3', { textContent: 'Rezepte' }), ...recipes] : []));
+  const items = state.items.map((item) => el('div', {
+    className: 'slot', title: item.types.length ? `${item.label} (${item.types.map(damageName).join(', ')})` : item.label,
+  }, formIcon(item.form)));
+  const recipes = state.recipes.map((r) => {
+    const name = `${g.material(state, r.ids[0]).name}-${byId(g.FORMS, r.form).name}`;
+    return button(`↻ ${name}`, () => {
+      const res = g.craft(state, r.form, r.ids);
+      view.error = res.ok ? '' : res.error;
+    }, { title: r.ids.map((id) => g.material(state, id).name).join(' + ') });
+  });
+  $('owned').replaceChildren(
+    items.length ? el('div', { className: 'slots' }, ...items) : el('p', { className: 'dim center', textContent: 'Noch nichts geschmiedet.' }),
+    ...(recipes.length ? [el('h3', { textContent: 'Rezepte' }), el('div', { className: 'tests' }, ...recipes)] : []));
 }
 
 function render() {
-  $('seed').textContent = `Welt: ${state.world.seed}`;
-  $('goal').textContent = state.won
-    ? '🏆 Geschafft! Starte eine neue Welt mit neuen Naturgesetzen.'
-    : `Ziel: Erschließe alle Regionen und besiege den Kesselwächter. Finde heraus, was die Materialien dieser Welt können.`;
-  renderRegions();
-  renderMaterials();
+  $('seed').textContent = state.won ? '🏆 Welt gemeistert!' : `Welt ${state.world.seed}`;
+  renderStage();
+  renderBag();
   renderDetail();
   renderBench();
   renderOwned();
-  $('log').replaceChildren(...state.log.map((t) => el('li', { textContent: t })));
 }
 
 $('new-world').onclick = () => {
   if (!confirm('Aktuellen Spielstand verwerfen und eine neue Welt beginnen?')) return;
   state = g.newState(randomSeed());
-  selected = null;
-  formId = 'knife';
-  slots = [];
-  mix = ['', ''];
-  error = '';
+  view = fresh();
   save();
   render();
 };

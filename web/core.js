@@ -124,6 +124,12 @@ export function createWorld(seed) {
       for (const [k, v] of Object.entries(forced[i] ?? {})) props[k] = Math.max(props[k], v);
       materials.push({ id: `m${materials.length}`, name, region: region.id, category: pick(r, CATEGORIES), props });
     }
+    // Shuffle the region, so the position never tells which material got a guaranteed value.
+    const start = materials.length - region.count;
+    for (let i = region.count - 1; i > 0; i--) {
+      const j = Math.floor(r() * (i + 1));
+      [materials[start + i], materials[start + j]] = [materials[start + j], materials[start + i]];
+    }
   }
   return { seed: String(seed), materials };
 }

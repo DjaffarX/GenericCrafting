@@ -53,3 +53,12 @@ test('hand tests are rough, device tests are exact and cost a sample', () => {
   assert.equal(s.known[id].props.hardness, 'exact');
   assert.equal(s.inventory[id], 0);
 });
+
+test('guaranteed materials do not sit at a fixed position', () => {
+  let hits = 0;
+  for (let seed = 0; seed < 1000; seed++) {
+    const { props } = g.createWorld(seed).materials[0];
+    if (props.sharpness >= 7 && props.hardness >= 7) hits++;
+  }
+  assert.ok(hits < 300, `first material was sharp and hard in ${hits} of 1000 worlds`);
+});

@@ -1,0 +1,284 @@
+// Game rules and world generation. No DOM access, so it runs in Node tests too.
+
+export const PROPS = {
+  hardness: 'Härte', toughness: 'Zähigkeit', flexibility: 'Flexibilität', sharpness: 'Schärfbarkeit',
+  density: 'Dichte', heatRes: 'Hitzefestigkeit', flammability: 'Brennbarkeit', insulation: 'Isolierung',
+  conductivity: 'Leitfähigkeit', energy: 'Energiespeicher', corrosionRes: 'Korrosionsfestigkeit',
+  reactivity: 'Reaktivität', fire: 'Feueraffinität', ice: 'Eisaffinität', arcane: 'Arkane Leitung',
+};
+
+// Rough tests by hand: always available, free, only give a range.
+export const HAND_TESTS = [
+  { id: 'look', name: 'Ansehen', props: [] },
+  { id: 'strike', name: 'Anschlagen', props: ['hardness', 'density'] },
+  { id: 'bend', name: 'Biegen', props: ['flexibility', 'toughness'] },
+  { id: 'rub', name: 'Reiben & fühlen', props: ['sharpness', 'insulation', 'conductivity', 'energy'] },
+  { id: 'spark', name: 'Anzünden', props: ['flammability', 'heatRes'] },
+  { id: 'drip', name: 'Beträufeln', props: ['corrosionRes', 'reactivity'] },
+  { id: 'sense', name: 'Erspüren', props: ['fire', 'ice', 'arcane'] },
+];
+
+// Exact tests: need a built or found device, cost one sample.
+export const DEVICES = [
+  { id: 'gauge', name: 'Prüfhammer', props: ['hardness', 'density', 'sharpness', 'toughness', 'flexibility'] },
+  { id: 'furnace', name: 'Ofen', props: ['heatRes', 'flammability', 'insulation'] },
+  { id: 'wiring', name: 'Messdraht', props: ['conductivity', 'energy'] },
+  { id: 'lab', name: 'Labortisch', props: ['corrosionRes', 'reactivity'] },
+  { id: 'altar', name: 'Infusionsaltar', props: ['fire', 'ice', 'arcane'] },
+];
+
+export const DAMAGE = [
+  { id: 'cut', name: 'Schnitt', needs: { sharpness: 5, hardness: 5 } },
+  { id: 'crush', name: 'Wucht', needs: { hardness: 5, density: 6 } },
+  { id: 'pierce', name: 'Stich', needs: { sharpness: 5, toughness: 5 } },
+  { id: 'shock', name: 'Schock', needs: { sharpness: 4, conductivity: 5 } },
+  { id: 'burn', name: 'Brand', needs: { flammability: 5, fire: 5 } },
+  { id: 'freeze', name: 'Frost', needs: { ice: 6 } },
+  { id: 'magic', name: 'Arkan', needs: { arcane: 6 } },
+  { id: 'corrode', name: 'Säure', needs: { reactivity: 6 } },
+];
+
+const slot = (name, needs = {}) => ({ name, needs });
+
+export const FORMS = [
+  { id: 'knife', name: 'Messer', start: true, slots: [slot('Klinge', { sharpness: 4 }), slot('Griff')] },
+  { id: 'rope', name: 'Seil', start: true, slots: [slot('Faser', { flexibility: 5 }), slot('Faser', { flexibility: 5 })] },
+  { id: 'gauge', name: 'Prüfhammer', start: true, device: 'gauge', slots: [slot('Kopf', { hardness: 5 }), slot('Stiel')] },
+  { id: 'pick', name: 'Spitzhacke', slots: [slot('Kopf', { hardness: 5 }), slot('Stiel', { toughness: 4 })] },
+  { id: 'furnace', name: 'Ofen', device: 'furnace', slots: [slot('Wandung', { heatRes: 5 }), slot('Gestell', { toughness: 4 }), slot('Brennstoff', { flammability: 5 })] },
+  { id: 'wiring', name: 'Messdraht', device: 'wiring', slots: [slot('Draht', { conductivity: 4 }), slot('Halter')] },
+  { id: 'lab', name: 'Labortisch', device: 'lab', slots: [slot('Platte', { corrosionRes: 4 }), slot('Gestell', { toughness: 4 })] },
+  { id: 'coat', name: 'Wintermantel', slots: [slot('Futter', { insulation: 6 }), slot('Naht', { flexibility: 4 })] },
+  { id: 'shield', name: 'Hitzeschutz', slots: [slot('Schicht', { heatRes: 6 }), slot('Riemen', { flexibility: 4 })] },
+  { id: 'boots', name: 'Sumpfstiefel', slots: [slot('Sohle', { corrosionRes: 5 }), slot('Schaft', { flexibility: 4 })] },
+  { id: 'diver', name: 'Tauchgurt', slots: [slot('Gewicht', { density: 6 }), slot('Riemen', { flexibility: 4 })] },
+  { id: 'sword', name: 'Schwert', weapon: true, slots: [slot('Klinge', { hardness: 4 }), slot('Griff')] },
+  { id: 'spear', name: 'Speer', weapon: true, slots: [slot('Spitze', { sharpness: 4 }), slot('Schaft', { toughness: 4 })] },
+  { id: 'club', name: 'Keule', weapon: true, slots: [slot('Kopf'), slot('Stiel', { toughness: 4 })] },
+  { id: 'wand', name: 'Stab', weapon: true, slots: [slot('Fokus'), slot('Schaft')] },
+];
+
+// Crafting a form for the first time can reveal further forms.
+const INSPIRES = {
+  knife: ['spear', 'sword'], rope: ['coat', 'boots'], gauge: ['pick', 'furnace'],
+  pick: ['wiring', 'club'], furnace: ['shield', 'lab'], wiring: ['wand'], coat: ['diver'],
+};
+
+export const REGIONS = [
+  { id: 'glade', name: 'Lichtung', needs: [], count: 7 },
+  { id: 'thicket', name: 'Rankendickicht', needs: ['knife'], hint: 'Etwas zum Schneiden', count: 3 },
+  { id: 'peaks', name: 'Kristallberge', needs: ['pick'], hint: 'Etwas, um Gestein zu brechen', count: 3 },
+  { id: 'frost', name: 'Frostfeld', needs: ['coat'], hint: 'Schutz vor Kälte', count: 2 },
+  { id: 'swamp', name: 'Säuresumpf', needs: ['boots'], hint: 'Schutz vor Säure', count: 2 },
+  { id: 'ruins', name: 'Versunkene Ruinen', needs: ['diver', 'rope'], hint: 'Tief tauchen und klettern', count: 2 },
+  { id: 'caldera', name: 'Glutkessel', needs: ['shield'], hint: 'Schutz vor Hitze', count: 2 },
+];
+
+export const BOSS = { name: 'Der Kesselwächter', region: 'caldera', weak: ['shock', 'burn'] };
+
+// Properties that must exist by a given region so every world can be finished.
+const GUARANTEES = {
+  glade: [
+    { sharpness: 7, hardness: 7 }, { flexibility: 7, insulation: 1 }, { toughness: 7, flammability: 7 },
+    { hardness: 6, heatRes: 6 }, { conductivity: 6, sharpness: 6, hardness: 5 }, { corrosionRes: 5 },
+  ],
+  thicket: [{ insulation: 8 }],
+  peaks: [{ corrosionRes: 7 }],
+  frost: [{ density: 8 }],
+  swamp: [{ fire: 8, flammability: 7 }],
+  ruins: [{ heatRes: 8 }],
+};
+
+export function rng(seed) {
+  let h = 2166136261;
+  for (const c of String(seed)) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  return () => {
+    h = (h + 0x6d2b79f5) | 0;
+    let t = Math.imul(h ^ (h >>> 15), 1 | h);
+    t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const PRE = ['Vor', 'Dusk', 'Lum', 'Kael', 'Mir', 'Sol', 'Grim', 'Ael', 'Tor', 'Nyx', 'Bel', 'Ash', 'Orl', 'Fen', 'Cor', 'Ysh'];
+const SUF = ['ite', 'wood', 'en', 'glas', 'stein', 'harz', 'ith', 'moos', 'erz', 'ar', 'faser', 'ling'];
+const CATEGORIES = ['Metall', 'Pflanze', 'Stein', 'Kristall', 'Harz'];
+const pick = (r, list) => list[Math.floor(r() * list.length)];
+
+export function createWorld(seed) {
+  const r = rng(seed);
+  const materials = [];
+  const names = new Set();
+  for (const region of REGIONS) {
+    const forced = [...(GUARANTEES[region.id] ?? [])];
+    for (let i = 0; i < region.count; i++) {
+      let name;
+      do name = pick(r, PRE) + pick(r, SUF); while (names.has(name));
+      names.add(name);
+      const props = {};
+      for (const key of Object.keys(PROPS)) {
+        // Mostly modest values; magic is rare.
+        const magic = key === 'fire' || key === 'ice' || key === 'arcane';
+        props[key] = magic && r() < 0.6 ? 0 : Math.min(10, Math.floor(r() * r() * 12));
+      }
+      for (const [k, v] of Object.entries(forced[i] ?? {})) props[k] = Math.max(props[k], v);
+      materials.push({ id: `m${materials.length}`, name, region: region.id, category: pick(r, CATEGORIES), props });
+    }
+  }
+  return { seed: String(seed), materials };
+}
+
+export function newState(seed) {
+  return {
+    world: createWorld(seed),
+    inventory: {}, known: {}, items: [], recipes: [],
+    forms: FORMS.filter((f) => f.start).map((f) => f.id),
+    devices: [], regions: ['glade'], explored: {}, won: false, log: [],
+  };
+}
+
+export const material = (s, id) => s.world.materials.find((m) => m.id === id);
+const form = (id) => FORMS.find((f) => f.id === id);
+const knowledgeOf = (s, id) => (s.known[id] ??= { look: false, props: {} });
+const say = (s, text) => { s.log.unshift(text); s.log.length = Math.min(s.log.length, 30); };
+
+export function knowledge(s, id) {
+  const k = s.known[id];
+  if (!k) return 0;
+  const score = (k.look ? 1 : 0) + Object.values(k.props).reduce((a, v) => a + (v === 'exact' ? 1 : 0.5), 0);
+  return Math.round((score / (Object.keys(PROPS).length + 1)) * 100);
+}
+
+export const range = (v) => (v <= 3 ? 'niedrig (0–3)' : v <= 6 ? 'mittel (4–6)' : 'hoch (7–10)');
+
+// Mastered materials give +1 in later crafts.
+export const effective = (s, id, prop) =>
+  Math.min(10, material(s, id).props[prop] + (knowledge(s, id) === 100 ? 1 : 0));
+
+function reveal(s, id, props, level) {
+  const k = knowledgeOf(s, id);
+  for (const p of props) if (k.props[p] !== 'exact') k.props[p] = level;
+}
+
+export function gather(s, regionId) {
+  if (!s.regions.includes(regionId)) return;
+  const pool = s.world.materials.filter((m) => m.region === regionId);
+  const n = (s.explored[regionId] = (s.explored[regionId] ?? 0) + 1);
+  // Walks through the pool in turn so nothing can stay undiscovered.
+  const found = [0, 1, 2].map((i) => pool[((n - 1) * 3 + i) % pool.length]);
+  for (const m of found) {
+    s.inventory[m.id] = (s.inventory[m.id] ?? 0) + 1;
+    knowledgeOf(s, m.id);
+  }
+  say(s, `Gesammelt: ${found.map((m) => m.name).join(', ')}.`);
+  if (regionId === 'ruins' && !s.devices.includes('altar')) {
+    s.devices.push('altar');
+    say(s, 'In den Ruinen steht ein uralter Infusionsaltar. Du kannst ihn benutzen.');
+  }
+}
+
+export function handTest(s, id, testId) {
+  const test = HAND_TESTS.find((t) => t.id === testId);
+  if (test.id === 'look') knowledgeOf(s, id).look = true;
+  else reveal(s, id, test.props, 'rough');
+}
+
+export function deviceTest(s, id, deviceId) {
+  if (!s.devices.includes(deviceId) || !s.inventory[id]) return false;
+  s.inventory[id]--;
+  reveal(s, id, DEVICES.find((d) => d.id === deviceId).props, 'exact');
+  say(s, `${material(s, id).name} genau geprüft (1 Probe verbraucht).`);
+  return true;
+}
+
+export function damageTypes(s, id) {
+  return DAMAGE.filter((d) => Object.entries(d.needs).every(([p, v]) => effective(s, id, p) >= v)).map((d) => d.id);
+}
+
+function unlockRegions(s) {
+  const owned = new Set(s.items.map((i) => i.form));
+  for (const region of REGIONS) {
+    if (!s.regions.includes(region.id) && region.needs.every((f) => owned.has(f))) {
+      s.regions.push(region.id);
+      say(s, `Neue Region erreichbar: ${region.name}!`);
+    }
+  }
+}
+
+export function craft(s, formId, ids) {
+  const f = form(formId);
+  if (!f || !s.forms.includes(formId) || ids.length !== f.slots.length) return { ok: false, error: 'Ungültig' };
+  const need = {};
+  for (const id of ids) need[id] = (need[id] ?? 0) + 1;
+  if (Object.entries(need).some(([id, n]) => !id || (s.inventory[id] ?? 0) < n)) {
+    return { ok: false, error: 'Nicht genug Material.' };
+  }
+  const failures = [];
+  f.slots.forEach((sl, i) => {
+    for (const [p, min] of Object.entries(sl.needs)) {
+      if (effective(s, ids[i], p) < min) failures.push({ slot: sl.name, id: ids[i], prop: p, min });
+    }
+  });
+  const types = f.weapon ? damageTypes(s, ids[0]) : [];
+  if (f.weapon && !failures.length && !types.length) failures.push({ slot: f.slots[0].name, id: ids[0] });
+  for (const id of ids) s.inventory[id]--;
+
+  if (failures.length) {
+    for (const x of failures) if (x.prop) reveal(s, x.id, [x.prop], 'exact');
+    const why = failures.map((x) => x.prop
+      ? `${x.slot}: ${material(s, x.id).name} hat zu wenig ${PROPS[x.prop]} (nötig: ${x.min})`
+      : `${x.slot}: ${material(s, x.id).name} richtet als Waffe keinen Schaden an`).join('; ');
+    say(s, `${f.name} misslungen. ${why}.`);
+    return { ok: false, error: why };
+  }
+
+  // A success confirms every property the recipe relied on.
+  f.slots.forEach((sl, i) => reveal(s, ids[i], Object.keys(sl.needs), 'exact'));
+  for (const t of types) reveal(s, ids[0], Object.keys(DAMAGE.find((d) => d.id === t).needs), 'exact');
+
+  const label = `${material(s, ids[0]).name}-${f.name}`;
+  s.items.push({ form: formId, label, types });
+  if (!s.recipes.some((x) => x.form === formId && x.ids.join() === ids.join())) s.recipes.push({ form: formId, ids: [...ids] });
+  if (f.device && !s.devices.includes(f.device)) s.devices.push(f.device);
+  say(s, `Hergestellt: ${label}${types.length ? ` (${types.map((t) => DAMAGE.find((d) => d.id === t).name).join(', ')})` : ''}.`);
+  for (const next of INSPIRES[formId] ?? []) {
+    if (!s.forms.includes(next)) {
+      s.forms.push(next);
+      say(s, `Neue Form entdeckt: ${form(next).name}.`);
+    }
+  }
+  unlockRegions(s);
+  return { ok: true };
+}
+
+// Melts two materials into a new one with averaged (rounded up) properties.
+export function alloy(s, a, b) {
+  if (!s.devices.includes('furnace') || a === b || !s.inventory[a] || !s.inventory[b]) return null;
+  s.inventory[a]--;
+  s.inventory[b]--;
+  const id = `a_${[a, b].sort().join('_')}`;
+  let m = material(s, id);
+  if (!m) {
+    const [x, y] = [material(s, a), material(s, b)];
+    const props = Object.fromEntries(Object.keys(PROPS).map((p) => [p, Math.ceil((x.props[p] + y.props[p]) / 2)]));
+    m = { id, name: `${x.name.slice(0, 3)}${y.name.slice(-4)}-Legierung`, region: null, category: 'Legierung', props };
+    s.world.materials.push(m);
+  }
+  s.inventory[id] = (s.inventory[id] ?? 0) + 1;
+  knowledgeOf(s, id);
+  say(s, `Legiert: ${m.name}.`);
+  return id;
+}
+
+export function fightBoss(s) {
+  if (!s.regions.includes(BOSS.region)) return false;
+  const have = new Set(s.items.flatMap((i) => i.types));
+  const missing = BOSS.weak.filter((t) => !have.has(t));
+  if (missing.length) {
+    say(s, `${BOSS.name} wehrt dich ab. Er ist gleichzeitig anfällig für ${BOSS.weak.map((t) => DAMAGE.find((d) => d.id === t).name).join(' und ')}; dir fehlt noch etwas.`);
+    return false;
+  }
+  s.won = true;
+  say(s, `${BOSS.name} ist besiegt. Du hast die Gesetze dieser Welt gemeistert!`);
+  return true;
+}

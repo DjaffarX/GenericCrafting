@@ -142,12 +142,12 @@ function renderDetail() {
     el('div', { className: 'title' }, materialIcon(m.id), el('div', {}, el('h3', { textContent: g.label(state, m.id) }),
       el('div', { className: 'dim small', textContent: `${k.look ? m.category : 'Unbekannte Art'} · Wissen ${g.knowledge(state, m.id)} %` }))),
     ...depositLine(m),
-    el('div', { className: 'tests' }, ...g.HAND_TESTS.map((t) => button(t.name, () => g.handTest(state, m.id, t.id)))),
+    el('div', { className: 'tests' }, ...g.HAND_TESTS.map((t) => button(t.name, () => work(`${t.name} …`, () => g.handTest(state, m.id, t.id))))),
   ];
   const devices = g.DEVICES.filter((d) => state.devices.includes(d.id));
   if (devices.length) {
     parts.push(el('p', { className: 'small', textContent: 'Genau prüfen (kostet 1 Probe):' }), el('div', { className: 'tests' },
-      ...devices.map((d) => button(d.name, () => g.deviceTest(state, m.id, d.id), { disabled: !count(m.id) }))));
+      ...devices.map((d) => button(d.name, () => work(`${d.name} …`, () => g.deviceTest(state, m.id, d.id)), { disabled: !count(m.id) }))));
   }
   const types = g.damageTypes(state, m.id).filter((t) => Object.keys(byId(g.DAMAGE, t).needs).every((p) => k.props[p] === 'exact'));
   if (types.length) parts.push(el('p', { textContent: `Als Waffe: ${types.map(damageName).join(', ')}` }));

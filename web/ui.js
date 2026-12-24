@@ -73,8 +73,8 @@ function renderBag() {
   const found = state.world.materials.filter((m) => state.known[m.id]);
   const cells = found.map((m) => button([materialIcon(m.id), el('i', { textContent: count(m.id) })], () => pickMaterial(m.id), {
     className: `slot${view.selected === m.id ? ' selected' : ''}`,
-    title: `${m.name} · Wissen ${g.knowledge(state, m.id)} %`,
-    ariaLabel: `${m.name}, ${count(m.id)} Stück`,
+    title: `${g.label(state, m.id)} · Wissen ${g.knowledge(state, m.id)} %`,
+    ariaLabel: `${g.label(state, m.id)}, ${count(m.id)} Stück`,
   }));
   while (cells.length < 12) cells.push(el('button', { className: 'slot empty', disabled: true, ariaLabel: 'Leeres Fach' }));
   $('bag').replaceChildren(el('div', { className: 'slots' }, ...cells));
@@ -109,7 +109,7 @@ function renderDetail() {
   const m = g.material(state, view.selected);
   const k = state.known[m.id];
   const parts = [
-    el('div', { className: 'title' }, materialIcon(m.id), el('div', {}, el('h3', { textContent: m.name }),
+    el('div', { className: 'title' }, materialIcon(m.id), el('div', {}, el('h3', { textContent: g.label(state, m.id) }),
       el('div', { className: 'dim small', textContent: `${k.look ? m.category : 'Unbekannte Art'} · Wissen ${g.knowledge(state, m.id)} %` }))),
     ...depositLine(m),
     el('div', { className: 'tests' }, ...g.HAND_TESTS.map((t) => button(t.name, () => g.handTest(state, m.id, t.id)))),
@@ -145,7 +145,7 @@ function renderBench() {
       view.active = i;
     }, { className: `slot${view.active === i ? ' selected' : ''}`, ariaLabel: `Fach ${slot.name}` });
     parts.push(el('div', { className: 'recipe' }, box, el('div', {},
-      el('div', { textContent: id ? `${slot.name}: ${g.material(state, id).name}` : slot.name }),
+      el('div', { textContent: id ? `${slot.name}: ${g.label(state, id)}` : slot.name }),
       el('div', { className: 'dim small', textContent: needsText(slot.needs) }))));
   });
   parts.push(el('p', { className: 'dim small', textContent: 'Erst ein Fach wählen, dann ein Material in der Tasche.' }));
@@ -166,14 +166,14 @@ function renderBench() {
 
 function renderOwned() {
   const items = state.items.map((item) => el('div', {
-    className: 'slot', title: item.types.length ? `${item.label} (${item.types.map(damageName).join(', ')})` : item.label,
+    className: 'slot', title: item.types.length ? `${g.itemName(state, item)} (${item.types.map(damageName).join(', ')})` : g.itemName(state, item),
   }, formIcon(item.form)));
   const recipes = state.recipes.map((r) => {
-    const name = `${g.material(state, r.ids[0]).name}-${byId(g.FORMS, r.form).name}`;
+    const name = g.itemName(state, { form: r.form, material: r.ids[0] });
     return button(`↻ ${name}`, () => {
       const res = g.craft(state, r.form, r.ids);
       view.error = res.ok ? '' : res.error;
-    }, { title: r.ids.map((id) => g.material(state, id).name).join(' + ') });
+    }, { title: r.ids.map((id) => g.label(state, id)).join(' + ') });
   });
   $('owned').replaceChildren(
     items.length ? el('div', { className: 'slots' }, ...items) : el('p', { className: 'dim center', textContent: 'Noch nichts geschmiedet.' }),

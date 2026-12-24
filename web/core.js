@@ -139,6 +139,7 @@ export function newState(seed) {
     world: createWorld(seed),
     inventory: {}, known: {}, items: [], recipes: [],
     forms: FORMS.filter((f) => f.start).map((f) => f.id),
+    day: 0, stock: {},
     devices: [], regions: ['glade'], explored: {}, won: false, log: [],
   };
 }
@@ -166,17 +167,37 @@ function reveal(s, id, props, level) {
   for (const p of props) if (k.props[p] !== 'exact') k.props[p] = level;
 }
 
+// Strong materials are scarce and grow back slowly, plain ones are plentiful.
+export function deposit(s, id) {
+  const strong = Object.values(material(s, id).props).filter((v) => v >= 7).length;
+  const { max, every } = strong >= 3 ? { max: 3, every: 6 } : strong >= 1 ? { max: 6, every: 3 } : { max: 9, every: 1 };
+  s.day ??= 0; // Saves from before deposits existed have neither field.
+  s.stock ??= {};
+  const d = (s.stock[id] ??= { left: max, since: s.day });
+  const grown = Math.floor((s.day - d.since) / every);
+  if (d.left + grown >= max) Object.assign(d, { left: max, since: s.day });
+  else Object.assign(d, { left: d.left + grown, since: d.since + grown * every });
+  return { left: d.left, max, every };
+}
+
+// One trip takes one day and brings up to three finds.
 export function gather(s, regionId) {
   if (!s.regions.includes(regionId)) return;
   const pool = s.world.materials.filter((m) => m.region === regionId);
+  s.day = (s.day ?? 0) + 1;
   const n = (s.explored[regionId] = (s.explored[regionId] ?? 0) + 1);
   // Walks through the pool in turn so nothing can stay undiscovered.
-  const found = [0, 1, 2].map((i) => pool[((n - 1) * 3 + i) % pool.length]);
+  const found = pool.map((_, i) => pool[((n - 1) * 3 + i) % pool.length])
+    .filter((m) => deposit(s, m.id).left > 0).slice(0, 3);
   for (const m of found) {
+    s.stock[m.id].left--;
     s.inventory[m.id] = (s.inventory[m.id] ?? 0) + 1;
     knowledgeOf(s, m.id);
   }
-  say(s, `Gesammelt: ${found.map((m) => m.name).join(', ')}.`);
+  say(s, found.length ? `Tag ${s.day}: ${found.map((m) => m.name).join(', ')} gesammelt.`
+    : `Tag ${s.day}: Hier ist alles abgeerntet. Es muss erst nachwachsen.`);
+  const empty = found.filter((m) => !s.stock[m.id].left);
+  if (empty.length) say(s, `Vorkommen erschöpft: ${empty.map((m) => m.name).join(', ')}.`);
   if (regionId === 'ruins' && !s.devices.includes('altar')) {
     s.devices.push('altar');
     say(s, 'In den Ruinen steht ein uralter Infusionsaltar. Du kannst ihn benutzen.');

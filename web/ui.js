@@ -92,6 +92,16 @@ function statRow(m, prop, level) {
     el('span', { textContent: g.PROPS[prop] }), pips, el('b', { textContent: text }));
 }
 
+// Alloys have no deposit in the world.
+function depositLine(m) {
+  if (!m.region) return [];
+  const d = g.deposit(state, m.id);
+  return [el('p', {
+    className: 'dim small',
+    textContent: `Vorkommen: ${d.left} von ${d.max} · Nachschub ${d.every === 1 ? 'täglich' : `alle ${d.every} Tage`}`,
+  })];
+}
+
 function renderDetail() {
   if (!view.selected) {
     return $('detail').replaceChildren(el('p', { className: 'dim center', textContent: 'Wähle ein Fundstück, um es zu untersuchen.' }));
@@ -101,6 +111,7 @@ function renderDetail() {
   const parts = [
     el('div', { className: 'title' }, materialIcon(m.id), el('div', {}, el('h3', { textContent: m.name }),
       el('div', { className: 'dim small', textContent: `${k.look ? m.category : 'Unbekannte Art'} · Wissen ${g.knowledge(state, m.id)} %` }))),
+    ...depositLine(m),
     el('div', { className: 'tests' }, ...g.HAND_TESTS.map((t) => button(t.name, () => g.handTest(state, m.id, t.id)))),
   ];
   const devices = g.DEVICES.filter((d) => state.devices.includes(d.id));
@@ -170,7 +181,7 @@ function renderOwned() {
 }
 
 function render() {
-  $('seed').textContent = state.won ? '🏆 Welt gemeistert!' : `Welt ${state.world.seed}`;
+  $('seed').textContent = `${state.won ? '🏆 Welt gemeistert' : `Welt ${state.world.seed}`} · Tag ${state.day ?? 0}`;
   renderStage();
   renderBag();
   renderDetail();

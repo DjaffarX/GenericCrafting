@@ -146,8 +146,27 @@ export function newState(seed) {
 
 export const material = (s, id) => s.world.materials.find((m) => m.id === id);
 const form = (id) => FORMS.find((f) => f.id === id);
-const knowledgeOf = (s, id) => (s.known[id] ??= { look: false, props: {} });
+const knowledgeOf = (s, id) => (s.known[id] ??= { look: false, props: {}, nr: Object.keys(s.known).length + 1 });
 const say = (s, text) => { s.log.unshift(text); s.log.length = Math.min(s.log.length, 30); };
+
+// A name is only learned by examining or testing the material.
+export function isNamed(s, id) {
+  const k = s.known[id];
+  return Boolean(k && (k.look || Object.keys(k.props).length));
+}
+
+export function label(s, id) {
+  if (isNamed(s, id)) return material(s, id).name;
+  // Saves from before this rule have no number; their order of discovery gives it.
+  return `Unbekannter Fund ${s.known[id]?.nr ?? Object.keys(s.known).indexOf(id) + 1}`;
+}
+
+// Items keep the material, so their name follows what the player knows about it.
+export function itemName(s, item) {
+  const name = FORMS.find((f) => f.id === item.form).name;
+  if (!item.material) return item.label;
+  return isNamed(s, item.material) ? `${label(s, item.material)}-${name}` : `${name} (${label(s, item.material)})`;
+}
 
 export function knowledge(s, id) {
   const k = s.known[id];
@@ -162,7 +181,16 @@ export const range = (v) => (v <= 3 ? 'niedrig (0–3)' : v <= 6 ? 'mittel (4–
 export const effective = (s, id, prop) =>
   Math.min(10, material(s, id).props[prop] + (knowledge(s, id) === 100 ? 1 : 0));
 
+// Runs a discovery step and announces the name if this was the first one.
+function discover(s, id, step) {
+  const before = label(s, id);
+  const named = isNamed(s, id);
+  step(knowledgeOf(s, id));
+  if (!named && isNamed(s, id)) say(s, `${before} ist ${material(s, id).name}.`);
+}
+
 function reveal(s, id, props, level) {
+  if (!props.length) return;
   const k = knowledgeOf(s, id);
   for (const p of props) if (k.props[p] !== 'exact') k.props[p] = level;
 }
@@ -194,10 +222,10 @@ export function gather(s, regionId) {
     s.inventory[m.id] = (s.inventory[m.id] ?? 0) + 1;
     knowledgeOf(s, m.id);
   }
-  say(s, found.length ? `Tag ${s.day}: ${found.map((m) => m.name).join(', ')} gesammelt.`
+  say(s, found.length ? `Tag ${s.day}: ${found.map((m) => label(s, m.id)).join(', ')} gesammelt.`
     : `Tag ${s.day}: Hier ist alles abgeerntet. Es muss erst nachwachsen.`);
   const empty = found.filter((m) => !s.stock[m.id].left);
-  if (empty.length) say(s, `Vorkommen erschöpft: ${empty.map((m) => m.name).join(', ')}.`);
+  if (empty.length) say(s, `Vorkommen erschöpft: ${empty.map((m) => label(s, m.id)).join(', ')}.`);
   if (regionId === 'ruins' && !s.devices.includes('altar')) {
     s.devices.push('altar');
     say(s, 'In den Ruinen steht ein uralter Infusionsaltar. Du kannst ihn benutzen.');
@@ -206,15 +234,17 @@ export function gather(s, regionId) {
 
 export function handTest(s, id, testId) {
   const test = HAND_TESTS.find((t) => t.id === testId);
-  if (test.id === 'look') knowledgeOf(s, id).look = true;
-  else reveal(s, id, test.props, 'rough');
+  discover(s, id, (k) => {
+    if (test.id === 'look') k.look = true;
+    else reveal(s, id, test.props, 'rough');
+  });
 }
 
 export function deviceTest(s, id, deviceId) {
   if (!s.devices.includes(deviceId) || !s.inventory[id]) return false;
   s.inventory[id]--;
-  reveal(s, id, DEVICES.find((d) => d.id === deviceId).props, 'exact');
-  say(s, `${material(s, id).name} genau geprüft (1 Probe verbraucht).`);
+  discover(s, id, () => reveal(s, id, DEVICES.find((d) => d.id === deviceId).props, 'exact'));
+  say(s, `${label(s, id)} genau geprüft (1 Probe verbraucht).`);
   return true;
 }
 
@@ -251,23 +281,23 @@ export function craft(s, formId, ids) {
   for (const id of ids) s.inventory[id]--;
 
   if (failures.length) {
-    for (const x of failures) if (x.prop) reveal(s, x.id, [x.prop], 'exact');
+    for (const x of failures) if (x.prop) discover(s, x.id, () => reveal(s, x.id, [x.prop], 'exact'));
     const why = failures.map((x) => x.prop
-      ? `${x.slot}: ${material(s, x.id).name} hat zu wenig ${PROPS[x.prop]} (nötig: ${x.min})`
-      : `${x.slot}: ${material(s, x.id).name} richtet als Waffe keinen Schaden an`).join('; ');
+      ? `${x.slot}: ${label(s, x.id)} hat zu wenig ${PROPS[x.prop]} (nötig: ${x.min})`
+      : `${x.slot}: ${label(s, x.id)} richtet als Waffe keinen Schaden an`).join('; ');
     say(s, `${f.name} misslungen. ${why}.`);
     return { ok: false, error: why };
   }
 
   // A success confirms every property the recipe relied on.
-  f.slots.forEach((sl, i) => reveal(s, ids[i], Object.keys(sl.needs), 'exact'));
-  for (const t of types) reveal(s, ids[0], Object.keys(DAMAGE.find((d) => d.id === t).needs), 'exact');
+  f.slots.forEach((sl, i) => discover(s, ids[i], () => reveal(s, ids[i], Object.keys(sl.needs), 'exact')));
+  for (const t of types) discover(s, ids[0], () => reveal(s, ids[0], Object.keys(DAMAGE.find((d) => d.id === t).needs), 'exact'));
 
-  const label = `${material(s, ids[0]).name}-${f.name}`;
-  s.items.push({ form: formId, label, types });
+  const item = { form: formId, material: ids[0], types };
+  s.items.push(item);
   if (!s.recipes.some((x) => x.form === formId && x.ids.join() === ids.join())) s.recipes.push({ form: formId, ids: [...ids] });
   if (f.device && !s.devices.includes(f.device)) s.devices.push(f.device);
-  say(s, `Hergestellt: ${label}${types.length ? ` (${types.map((t) => DAMAGE.find((d) => d.id === t).name).join(', ')})` : ''}.`);
+  say(s, `Hergestellt: ${itemName(s, item)}${types.length ? ` (${types.map((t) => DAMAGE.find((d) => d.id === t).name).join(', ')})` : ''}.`);
   for (const next of INSPIRES[formId] ?? []) {
     if (!s.forms.includes(next)) {
       s.forms.push(next);
@@ -293,7 +323,7 @@ export function alloy(s, a, b) {
   }
   s.inventory[id] = (s.inventory[id] ?? 0) + 1;
   knowledgeOf(s, id);
-  say(s, `Legiert: ${m.name}.`);
+  say(s, `Legiert: ${label(s, id)}.`);
   return id;
 }
 

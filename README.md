@@ -14,4 +14,5 @@ These choices are not all reflected in the design documents yet:
 - A craft fails only when a minimum value is missing. Materials are lost and the failing property is revealed.
 - Only tests and crafting reveal properties: rough ranges by hand, exact values with a device.
 - All properties use a 0–10 scale. Alloying happens at the furnace.
+- Finds are anonymous until they are examined, tested or used in a craft; only then is the name learned.
 - Each gathering trip takes a day. Strong materials have small deposits that regrow slowly, plain ones large deposits that regrow fast.

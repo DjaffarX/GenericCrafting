@@ -87,3 +87,16 @@ test('a save from before deposits existed still works', () => {
   g.gather(s, 'glade');
   assert.equal(s.day, 1);
 });
+
+test('a name is only learned by examining or testing', () => {
+  const s = g.newState('n');
+  g.gather(s, 'glade');
+  const [id, other] = Object.keys(s.inventory);
+  const { name } = g.material(s, id);
+  assert.ok(!s.log.join().includes(name));
+  assert.equal(g.label(s, id), 'Unbekannter Fund 1');
+  g.handTest(s, id, 'look');
+  assert.equal(g.label(s, id), name);
+  assert.ok(s.log[0].includes(name));
+  assert.equal(g.label(s, other), 'Unbekannter Fund 2');
+});

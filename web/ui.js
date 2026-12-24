@@ -53,8 +53,8 @@ function renderStage() {
   if (atBoss) $('actions').append(button('Kämpfen', () => g.fightBoss(state), { className: 'primary' }));
   $('map').replaceChildren(...g.REGIONS.map((r) => (state.regions.includes(r.id)
     ? button(r.name, () => { view.place = r.id; }, { className: r.id === view.place ? 'here' : '' })
-    : button(`🔒 ${r.name}`, () => { view.error = ''; state.log.unshift(`${r.name} ist noch versperrt. Du brauchst: ${r.hint}.`); },
-      { className: 'locked' }))));
+    : button(r.name, () => { view.error = ''; state.log.unshift(`${r.name} ist noch versperrt. Du brauchst: ${r.hint}.`); },
+      { className: 'locked', title: `Versperrt: ${r.hint}` }))));
   const lines = state.log.length ? state.log : ['Du erwachst auf einer fremden Lichtung, mit leeren Händen. Sieh dich um!'];
   $('log').replaceChildren(...lines.map((t) => el('li', { textContent: t })));
   $('log').scrollTop = 0;

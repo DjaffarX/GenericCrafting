@@ -8,23 +8,21 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<svg id="scene" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
 <header>
   <h1>Generic Crafting</h1>
   <span id="seed"></span>
   <button id="new-world">Neue Welt</button>
 </header>
+<nav id="map" aria-label="Regionen"></nav>
 <main>
-  <section id="stage" class="window">
-    <div class="scene">
-      <canvas id="scene" width="240" height="100" role="img" aria-label="Aktuelle Region"></canvas>
-      <div id="place"></div>
-    </div>
-    <div id="actions"></div>
-    <div id="map"></div>
+  <section class="panel" id="left"><h2>Tasche</h2><div id="bag"></div><div id="detail"></div></section>
+  <div id="center">
+    <div id="place"></div>
     <ul id="log" aria-live="polite"></ul>
-  </section>
-  <section class="window"><h2>Tasche</h2><div id="bag"></div><div id="detail"></div></section>
-  <section class="window"><h2>Schmiede</h2><div id="bench"></div><h2>Ausrüstung</h2><div id="owned"></div></section>
+    <div id="actions"></div>
+  </div>
+  <section class="panel" id="right"><h2>Schmiede</h2><div id="bench"></div><h2>Ausrüstung</h2><div id="owned"></div></section>
 </main>
 <script type="module" src="ui.js"></script>
 </body>

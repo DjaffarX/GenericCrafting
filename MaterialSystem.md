@@ -56,11 +56,11 @@ Reveal exact values and consume one sample.
 | Furnace | Heat Resistance, Flammability, Insulation |
 | Wiring Rig | Conductivity, Energy Storage |
 | Lab Table | Corrosion Resistance, Reactivity |
-| Infusion Altar (found) | Fire Affinity, Ice Affinity, Arcane Conductivity |
+| Infusion Altar (found on the first trip to the Sunken Ruins) | Fire Affinity, Ice Affinity, Arcane Conductivity |
 
 ### Crafting
 
-A successful craft confirms the properties the form required. A failed one reveals the property that was too low.
+A successful craft confirms the properties the form required, and for a weapon those behind its damage types. A failed one reveals every property that was too low. A weapon that fails only for lack of a damage type reveals roughly all values a damage type depends on.
 
 ### Mastery
 
@@ -70,7 +70,7 @@ At 100% a material is mastered and counts +1 on each property in later crafts. A
 
 ## Deposits
 
-Every gathering trip takes one day and yields up to three finds. Each material has a limited deposit that regrows over time:
+Every gathering trip takes one day and yields up to three finds, one each of different materials. A region's materials take turns, so all of them show up. Each material has a limited deposit that regrows over time:
 
 | Material | Deposit | Regrows 1 |
 |---|---|---|
@@ -123,7 +123,9 @@ Possible properties:
 - Corrosion Resistance
 - Reactivity
 
-### Magical (optional)
+### Magical
+Every material has these values, but most are 0.
+
 - Fire Affinity
 - Ice Affinity
 - Arcane Conductivity

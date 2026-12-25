@@ -13,7 +13,7 @@ Crafting is driven by experimentation. The player picks an item form and fills i
 3. Pick a known form and put a material into each slot
 4. Craft
    - **Success** → the item is created and the recipe recorded
-   - **Failure** → a minimum value was missing; the materials are consumed and the property that was too low is revealed
+   - **Failure** → a minimum value was missing; the materials are consumed and every property that was too low is revealed
    - **Weapon without damage type** → the materials are consumed and every value a damage type depends on is revealed roughly
 5. Repeat with new materials and forms
 
@@ -57,6 +57,8 @@ Each slot may require minimum values:
 
 A weapon also fails if the material in its first slot deals no damage type. A successful weapon also reveals the values behind its damage types.
 
+Crafted items are kept for good: they do not wear out and are not used up. An item is named after the material in its first slot.
+
 ---
 
 ## Recipe Discovery
@@ -99,7 +101,7 @@ Stations are not always required — basic operations can be performed anywhere.
 
 ## Crafted Item Types
 
-Every crafted output falls into one of three categories:
+Every crafted output falls into one of three categories. The prototype has tools (including protective gear and testing devices) and weapons; parts are planned.
 
 - **Tools** — enable new interactions (drills, elevators, batteries, wiring, testing equipment)
 - **Weapons** — deal damage and exploit enemy weaknesses (swords, spears, clubs, wands)
@@ -126,7 +128,7 @@ In the prototype, the crafted form opens a region (see the slot minimums above).
 | Sharpness ≥ 4 | Cut fibrous plants, harvest vines |
 | Hardness ≥ 5 | Mine crystalline rock, break shells |
 | Toughness ≥ 4 | Build durable structures, withstand impacts |
-| Flexibility ≥ 5 | Craft ropes, bridges, grappling hooks |
+| Flexibility ≥ 5 | Craft ropes, bridges, grappling hooks (prototype: ropes) |
 | Insulation ≥ 6 | Enter frozen regions without freezing |
 | Heat Resistance ≥ 6 | Enter volcanic zones without burning |
 | Corrosion Resistance ≥ 5 | Cross acid pools, handle reactive materials |
@@ -134,7 +136,7 @@ In the prototype, the crafted form opens a region (see the slot minimums above).
 | Energy Storage ≥ 5 | Build batteries, power machines |
 | Density ≥ 6 | Build pressure-resistant gear, dive deep |
 
-The same material property can unlock different capabilities depending on the tool shape. For example, Hardness used in a Pickaxe enables mining, while Hardness in a Hammer enables shaping metal at the anvil.
+*Planned:* The same material property can unlock different capabilities depending on the tool shape. For example, Hardness used in a Pickaxe enables mining, while Hardness in a Hammer enables shaping metal at the anvil.
 
 ### Weapon Damage Types
 
@@ -181,6 +183,6 @@ Crafting can also produce new materials, not just finished items:
 - **Refinement** — transform one material into another with improved or altered properties (1-to-1 conversion, e.g., smelting, alloying, infusing)
 - **Alloying** — combine two materials at the furnace into a new compound with averaged properties, rounded up
 
-Only alloying is in the prototype so far.
+Only alloying is in the prototype so far. It needs a Furnace and two different materials, uses one sample of each and yields one sample of the alloy. It takes no day. Alloys can be tested, used and alloyed again like other materials, but they have no deposit: every sample has to be made.
 
 These processes let the player create materials with property combinations that do not exist in nature, enabling more advanced tools, weapons, and parts.

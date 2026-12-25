@@ -1,5 +1,3 @@
-Here's a concise design document summary you can drop directly into your project documentation.
-
 # Generic Procedural Crafting System
 
 ## Vision
@@ -40,7 +38,7 @@ See [MaterialSystem.md](MaterialSystem.md) for full details on material generati
 
 ## Crafting System
 
-Crafting is driven by experimentation. The player combines materials and performs operations at a station. Success creates items and unlocks permanent recipes; failure consumes materials but grants knowledge. Stations can be crafted or found in the world.
+Crafting is driven by experimentation. The player picks a known item form and fills its slots with materials. Success creates the item and records the recipe; failure consumes the materials but reveals what was missing. New forms are discovered by crafting. Stations can be crafted or found in the world.
 
 See [CraftingSystem.md](CraftingSystem.md) for full details on stations, operations, recipe discovery, and material crafting.
 
@@ -133,7 +131,6 @@ Standard enemies have procedural weaknesses that encourage experimentation.
 
 **Examples:**
 - Vulnerable to heat
-- Vulnerable to vibration
 - Vulnerable to electricity
 - Vulnerable to poison
 
@@ -179,6 +176,37 @@ Vorite enables advanced machines.
 ```
 
 For the full list of discovery operations and knowledge thresholds, see [MaterialSystem.md](MaterialSystem.md).
+
+---
+
+## Current Prototype
+
+A browser prototype lives in `web/` and is published to GitHub Pages: https://djaffarx.github.io/GenericCrafting/ (German UI).
+
+**Playable:** seven regions gated by crafted gear, 21 materials per world, 15 item forms, rough tests by hand and exact tests with devices, alloying, limited deposits, one boss.
+
+**Not built yet:** machines other than test stations, separation and refinement, standard enemies, item knowledge, blueprints found in the world.
+
+**Regions and what opens them:**
+
+| Region | Requires |
+|---|---|
+| Glade | start |
+| Vine Thicket | Knife |
+| Crystal Peaks | Pickaxe |
+| Frost Field | Winter Coat |
+| Acid Swamp | Swamp Boots |
+| Sunken Ruins (holds the Infusion Altar) | Diving Harness and Rope |
+| Ember Cauldron (boss) | Heat Shield |
+
+The boss, the Cauldron Warden, needs weapons that deal both Shock and Burn damage.
+
+**Open balance questions** (from simulated play):
+
+- The start is very safe: hand tests reveal enough for the first items.
+- Waiting for deposits to regrow costs only days, and days have no consequence yet.
+- One good material often solves several problems.
+- Full mastery (100%) is rarely reached, and alloying is never required.
 
 ---
 

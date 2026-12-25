@@ -40,6 +40,18 @@ test('failure consumes materials and reveals the reason', () => {
   assert.equal(s.known[weak.id].props.sharpness, 'exact');
 });
 
+test('a weapon without a damage type still reveals something', () => {
+  const s = g.newState('w');
+  s.forms.push('sword');
+  const dull = s.world.materials.find((m) => m.props.hardness >= 4 && !g.damageTypes(s, m.id).length);
+  s.inventory[dull.id] = 2;
+  s.known[dull.id] = { look: false, props: { sharpness: 'exact' } };
+  assert.equal(g.craft(s, 'sword', [dull.id, dull.id]).ok, false);
+  assert.equal(s.known[dull.id].props.conductivity, 'rough');
+  assert.equal(s.known[dull.id].props.sharpness, 'exact');
+  assert.equal(g.label(s, dull.id), dull.name);
+});
+
 test('same seed gives the same world', () => {
   assert.deepEqual(g.createWorld('abc'), g.createWorld('abc'));
   assert.notDeepEqual(g.createWorld('abc'), g.createWorld('abd'));

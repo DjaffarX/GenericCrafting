@@ -30,7 +30,7 @@ The name is learned with the first examination, test or craft that reveals somet
 
 ## Material Knowledge
 
-Each material has a Knowledge level (0–100%) that shows how much the player has learned about it. Only tests and crafting reveal properties; the percentage is derived from what is known and unlocks nothing by itself. A property known roughly counts half, an exact one counts fully.
+Each material has a Knowledge level (0–100%) that shows how much the player has learned about it. Only tests and crafting reveal properties; the percentage is derived from what is known and unlocks nothing by itself. A property known roughly counts half, an exact one counts fully. Having looked at the material (which shows its category) counts like one more property.
 
 ### Hand Tests
 
@@ -64,7 +64,7 @@ A successful craft confirms the properties the form required. A failed one revea
 
 ### Mastery
 
-At 100% a material is mastered and counts +1 on each property in later crafts.
+At 100% a material is mastered and counts +1 on each property in later crafts. Alloying uses the unboosted values.
 
 ---
 

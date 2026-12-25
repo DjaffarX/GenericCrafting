@@ -185,7 +185,16 @@ A browser prototype lives in `web/` and is published to GitHub Pages: https://dj
 
 **Playable:** seven regions gated by crafted gear, 21 materials per world, 15 item forms, rough tests by hand and exact tests with devices, alloying, limited deposits, one boss.
 
-**Not built yet:** machines other than test stations, separation and refinement, standard enemies, item knowledge, blueprints found in the world.
+**Not built yet:**
+
+- Machines and parts (only the testing devices and the Furnace exist)
+- Workbench and Anvil, separation and refinement other than alloying
+- Standard enemies, boss phases
+- Effects for damage types other than Shock and Burn
+- Any use for Energy Storage
+- Heat generation as a requirement (the Frost Field only needs insulation)
+- Item knowledge (only materials have a Knowledge level)
+- Blueprints found in the world
 
 **Regions and what opens them:**
 

@@ -8,4 +8,4 @@ Browser prototype of the design in [DesignDocument.md](DesignDocument.md). No bu
 
 ## Design
 
-The rules as built are described in [CraftingSystem.md](CraftingSystem.md) and [MaterialSystem.md](MaterialSystem.md). [DesignDocument.md](DesignDocument.md) lists what is still missing.
+[CraftingSystem.md](CraftingSystem.md) and [MaterialSystem.md](MaterialSystem.md) describe the rules and mark what is only planned. [DesignDocument.md](DesignDocument.md) holds the overall vision and lists what is still missing.

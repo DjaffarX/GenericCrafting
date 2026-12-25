@@ -17,54 +17,85 @@ Materials have:
 - Heat Resistance: 3
 - Density: 5
 
+All values are on a scale from 0 to 10.
+
 The player initially sees:
 
-**Vorite**  
+**Unknown Find 1**  
 *Properties: Unknown*
 
-Properties are discovered through experimentation.
+The name is learned with the first examination, test or craft that reveals something about the material. Properties are discovered through experimentation.
 
 ---
 
 ## Material Knowledge
 
-Each material has a Knowledge level (0–100%) that tracks how much the player has learned about it. Knowledge is increased by performing specific tests and operations, each revealing a piece of data about the material.
+Each material has a Knowledge level (0–100%) that shows how much the player has learned about it. Only tests and crafting reveal properties; the percentage is derived from what is known and unlocks nothing by itself. A property known roughly counts half, an exact one counts fully.
 
-### Discovery Operations
+### Hand Tests
 
-| Operation | What it reveals | Knowledge gain |
-|---|---|---|
-| Visual inspection | Category (metal/plant/stone) | +5% |
-| Hardness test (hammer tool) | Hardness value range | +10% |
-| Heat test (furnace) | Heat Resistance, Flammability | +15% |
-| Conductivity test (wiring rig) | Conductivity, Energy Storage | +15% |
-| Combine in a recipe | How it interacts with other materials | +10% |
-| Successful craft using it | Confirms properties used in that recipe | +10% |
+Always available and free. They reveal only a range: low (0–3), medium (4–6) or high (7–10).
 
-### Knowledge Thresholds
-
-| Level | Unlocks |
+| Test | Properties |
 |---|---|
-| 0% | Name only (or `???` before first discovery) |
-| 25% | Basic category and one property |
-| 50% | Half of properties (approximate values) |
-| 75% | All properties (with small uncertainty) |
-| 100% | Exact values + material is "mastered" — permanent bonus to future crafts using it |
+| Look | Category |
+| Strike | Hardness, Density |
+| Bend | Flexibility, Toughness |
+| Rub and feel | Sharpness, Insulation, Conductivity, Energy Storage |
+| Ignite | Flammability, Heat Resistance |
+| Drip | Corrosion Resistance, Reactivity |
+| Sense | Fire Affinity, Ice Affinity, Arcane Conductivity |
+
+### Device Tests
+
+Reveal exact values and consume one sample.
+
+| Device | Properties |
+|---|---|
+| Testing Hammer | Hardness, Density, Sharpness, Toughness, Flexibility |
+| Furnace | Heat Resistance, Flammability, Insulation |
+| Wiring Rig | Conductivity, Energy Storage |
+| Lab Table | Corrosion Resistance, Reactivity |
+| Infusion Altar (found) | Fire Affinity, Ice Affinity, Arcane Conductivity |
+
+### Crafting
+
+A successful craft confirms the properties the form required. A failed one reveals the property that was too low.
+
+### Mastery
+
+At 100% a material is mastered and counts +1 on each property in later crafts.
+
+---
+
+## Deposits
+
+Every gathering trip takes one day and yields up to three finds. Each material has a limited deposit that regrows over time:
+
+| Material | Deposit | Regrows 1 |
+|---|---|---|
+| Plain (no value of 7 or more) | 9 | every day |
+| Strong (1–2 such values) | 6 | every 3 days |
+| Very strong (3 or more) | 3 | every 6 days |
 
 ---
 
 ## Material Generation
 
-Material names are randomly generated.
+Every world generates its materials from a seed. Properties are random, with a few guarantees so that every world can be finished.
 
-**Examples:**
-- Vorite
-- Duskwood
-- Lumen Crystal
-- Black Resin
-- Sky Stone
+Names fit the category, or are pure inventions that are easy to pronounce:
 
-Names do not imply function. A material that sounds like a crystal may actually behave like a metal.
+| Category | Examples |
+|---|---|
+| Metal | Aelerz, Fenstahl |
+| Plant | Vorholz, Kaelfarn |
+| Stone | Kaelbasalt, Ysaschiefer |
+| Crystal | Grimquarz, Nyxopal |
+| Resin | Torlack, Grimpech |
+| Invented | Zefira, Tirazan |
+
+Names and categories do not imply properties. A material that looks like a plant may conduct like a metal.
 
 ---
 

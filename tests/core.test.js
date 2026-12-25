@@ -100,3 +100,13 @@ test('a name is only learned by examining or testing', () => {
   assert.ok(s.log[0].includes(name));
   assert.equal(g.label(s, other), 'Unbekannter Fund 2');
 });
+
+test('names fit their category', () => {
+  for (let seed = 0; seed < 300; seed++) {
+    const { materials } = g.createWorld(seed);
+    assert.equal(new Set(materials.map((m) => m.name)).size, materials.length);
+    for (const m of materials) {
+      assert.ok(g.FANTASY.includes(m.name) || g.ENDINGS[m.category].some((e) => m.name.endsWith(e)), `${m.name} is no ${m.category}`);
+    }
+  }
+});

@@ -100,9 +100,18 @@ export function rng(seed) {
   };
 }
 
-const PRE = ['Vor', 'Dusk', 'Lum', 'Kael', 'Mir', 'Sol', 'Grim', 'Ael', 'Tor', 'Nyx', 'Bel', 'Ash', 'Orl', 'Fen', 'Cor', 'Ysh'];
-const SUF = ['ite', 'wood', 'en', 'glas', 'stein', 'harz', 'ith', 'moos', 'erz', 'ar', 'faser', 'ling'];
-const CATEGORIES = ['Metall', 'Pflanze', 'Stein', 'Kristall', 'Harz'];
+const PRE = ['Vor', 'Dusk', 'Lum', 'Kael', 'Mir', 'Sol', 'Grim', 'Ael', 'Tor', 'Nyx', 'Bel', 'Asch', 'Orl', 'Fen', 'Cor', 'Ysa'];
+// The ending fits the category. It says nothing about the hidden properties.
+export const ENDINGS = {
+  Metall: ['ium', 'erz', 'eisen', 'stahl', 'ar', 'on'],
+  Pflanze: ['holz', 'moos', 'faser', 'ranke', 'farn', 'wurz'],
+  Stein: ['stein', 'fels', 'schiefer', 'basalt', 'kiesel', 'granit'],
+  Kristall: ['glas', 'quarz', 'spat', 'kristall', 'ith', 'opal'],
+  Harz: ['harz', 'pech', 'wachs', 'lack', 'gummi', 'balsam'],
+};
+// Pure inventions, usable for any category.
+export const FANTASY = ['Velun', 'Ombrin', 'Quessa', 'Tirazan', 'Ilvane', 'Dravok', 'Nerith', 'Karuma', 'Zefira', 'Mordane', 'Ulvar', 'Sybrin'];
+const CATEGORIES = Object.keys(ENDINGS);
 const pick = (r, list) => list[Math.floor(r() * list.length)];
 
 export function createWorld(seed) {
@@ -112,8 +121,13 @@ export function createWorld(seed) {
   for (const region of REGIONS) {
     const forced = [...(GUARANTEES[region.id] ?? [])];
     for (let i = 0; i < region.count; i++) {
-      let name;
-      do name = pick(r, PRE) + pick(r, SUF); while (names.has(name));
+      const category = pick(r, CATEGORIES);
+      let name, stem;
+      do {
+        stem = pick(r, PRE);
+        if (r() < 0.2) name = stem = pick(r, FANTASY);
+        else name = stem + pick(r, ENDINGS[category]);
+      } while (names.has(name));
       names.add(name);
       const props = {};
       for (const key of Object.keys(PROPS)) {
@@ -122,7 +136,7 @@ export function createWorld(seed) {
         props[key] = magic && r() < 0.6 ? 0 : Math.min(10, Math.floor(r() * r() * 12));
       }
       for (const [k, v] of Object.entries(forced[i] ?? {})) props[k] = Math.max(props[k], v);
-      materials.push({ id: `m${materials.length}`, name, region: region.id, category: pick(r, CATEGORIES), props });
+      materials.push({ id: `m${materials.length}`, name, region: region.id, category, stem, props });
     }
     // Shuffle the region, so the position never tells which material got a guaranteed value.
     const start = materials.length - region.count;
@@ -318,7 +332,7 @@ export function alloy(s, a, b) {
   if (!m) {
     const [x, y] = [material(s, a), material(s, b)];
     const props = Object.fromEntries(Object.keys(PROPS).map((p) => [p, Math.ceil((x.props[p] + y.props[p]) / 2)]));
-    m = { id, name: `${x.name.slice(0, 3)}${y.name.slice(-4)}-Legierung`, region: null, category: 'Legierung', props };
+    m = { id, name: `${x.stem ?? x.name}-${y.stem ?? y.name}-Legierung`, region: null, category: 'Legierung', props };
     s.world.materials.push(m);
   }
   s.inventory[id] = (s.inventory[id] ?? 0) + 1;

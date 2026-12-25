@@ -14,6 +14,7 @@ Crafting is driven by experimentation. The player picks an item form and fills i
 4. Craft
    - **Success** → the item is created and the recipe recorded
    - **Failure** → a minimum value was missing; the materials are consumed and the property that was too low is revealed
+   - **Weapon without damage type** → the materials are consumed and every value a damage type depends on is revealed roughly
 5. Repeat with new materials and forms
 
 There is no chance involved: the same materials in the same form always give the same result.
@@ -54,7 +55,7 @@ Each slot may require minimum values:
 | Club | Head · Handle: Toughness 4 |
 | Wand | Focus · Shaft |
 
-A weapon also fails if the material in its first slot deals no damage type.
+A weapon also fails if the material in its first slot deals no damage type. A successful weapon also reveals the values behind its damage types.
 
 ---
 
@@ -78,6 +79,8 @@ A weapon also fails if the material in its first slot deals no damage type.
 
 ## Crafting Stations
 
+*The prototype has the Furnace (heat testing, alloying), the Testing Hammer, Wiring Rig and Lab Table (testing) and the found Infusion Altar (testing). Workbench, Anvil and the other operations below are planned.*
+
 Stations are not always required — basic operations can be performed anywhere. Stations expand the player's capabilities by unlocking more advanced operations.
 
 - **Craftable** — the player can build stations once they have the right materials and tools
@@ -89,7 +92,7 @@ Stations are not always required — basic operations can be performed anywhere.
 | Workbench | Basic assembly, combine parts |
 | Furnace | Smelting, heat testing, refinement, alloying |
 | Anvil | Shaping, hardening, weapon forging |
-| Lab Table | Separation, analysis, conductivity testing |
+| Lab Table | Separation, analysis, chemical testing |
 | Infusion Altar | Magical affinity crafting |
 
 ---
@@ -115,6 +118,8 @@ The core of progression is unlocking new verbs — each item does something conc
 ### Tool Capabilities
 
 Tools enable the player to interact with the environment. Capabilities unlock when material properties meet or exceed a threshold.
+
+In the prototype, the crafted form opens a region (see the slot minimums above). Building structures, transferring energy and batteries are planned; Energy Storage can be tested but has no use yet.
 
 | Property threshold | Unlocks |
 |---|---|
@@ -149,6 +154,8 @@ The damage types come from the material in the weapon's first slot.
 | Reactivity 6 | Poison / corrosion |
 
 A weapon made from materials with multiple high properties can combine damage types (e.g., a sword that both slashes and electrocutes).
+
+In the prototype only Shock and Burn have an effect: the boss needs both. One weapon with both types or two separate weapons will do.
 
 ### Machines and Engineering
 

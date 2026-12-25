@@ -141,7 +141,7 @@ The player crafts weapons specifically for encountered threats.
 Bosses are the primary late-game challenges — major encounters that require the player to master the world's material system.
 
 **Characteristics:**
-- Each boss has multiple distinct weaknesses that must be exploited simultaneously (e.g., requires a weapon with both heat and electrical damage)
+- Each boss has multiple distinct weaknesses that must all be covered (e.g., heat and electrical damage), either by one weapon or by separate ones
 - Bosses are gated behind environmental challenges, so the player must craft appropriate tools just to reach them
 - A single weapon is rarely enough — the player must craft different equipment for each phase or aspect of the fight
 
@@ -158,22 +158,22 @@ At first, a material is a blank slate. Through testing and crafting, the player 
 **Example progression for a single material:**
 
 ```
-I found Vorite.
+I found something.                    Unknown Find 1
 ↓
-[Visual inspection] → It's a metal. (+5%)
+[Look] → It's a metal called Vorite.
 ↓
-[Hardness test] → Hardness is around 7. (+10%)
+[Hand tests] → Rough ranges for its properties.
 ↓
-[Heat test] → High heat resistance, low flammability. (+15%)
+[Device tests] → Exact values.
 ↓
-[Conductivity test] → Excellent conductor, stores energy well. (+15%)
-↓
-[Craft a battery] → Vorite works perfectly. (+10%)
+[Craft] → Success or failure confirms single properties.
 ↓
 Vorite is mastered. (100%)
 ↓
-Vorite enables advanced machines.
+Vorite counts +1 on each property in later crafts.
 ```
+
+The percentage follows only from what is known about the material.
 
 For the full list of discovery operations and knowledge thresholds, see [MaterialSystem.md](MaterialSystem.md).
 

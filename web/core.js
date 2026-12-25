@@ -295,7 +295,12 @@ export function craft(s, formId, ids) {
   for (const id of ids) s.inventory[id]--;
 
   if (failures.length) {
-    for (const x of failures) if (x.prop) discover(s, x.id, () => reveal(s, x.id, [x.prop], 'exact'));
+    // A weapon without any damage type still shows roughly what a weapon would have needed.
+    for (const x of failures) {
+      discover(s, x.id, () => (x.prop
+        ? reveal(s, x.id, [x.prop], 'exact')
+        : reveal(s, x.id, [...new Set(DAMAGE.flatMap((d) => Object.keys(d.needs)))], 'rough')));
+    }
     const why = failures.map((x) => x.prop
       ? `${x.slot}: ${label(s, x.id)} hat zu wenig ${PROPS[x.prop]} (nötig: ${x.min})`
       : `${x.slot}: ${label(s, x.id)} richtet als Waffe keinen Schaden an`).join('; ');
